@@ -33,3 +33,28 @@ def test_explicit_config_expands_home(monkeypatch, tmp_path):
     monkeypatch.delenv("FREEFALL_MAX_TURNS", raising=False)
     (tmp_path / "freefall-test.toml").write_text("max_turns = 29\n", encoding="utf-8")
     assert config.load_config("~/freefall-test.toml").max_turns == 29
+
+
+@pytest.mark.parametrize(
+    ("name", "value", "expected"),
+    [
+        ("FREEFALL_MAX_TURNS", "abc", "an integer"),
+        ("FREEFALL_MAX_TURNS", "1.5", "an integer"),
+        ("FREEFALL_MAX_TURNS", "", "an integer"),
+        ("FREEFALL_FPS", "fast", "a number"),
+    ],
+)
+def test_a_bad_number_in_the_environment_is_a_config_error(name, value, expected, monkeypatch, tmp_path):
+    monkeypatch.setattr(config, "CONFIG_PATHS", [tmp_path / "absent.toml"])
+    monkeypatch.setenv(name, value)
+    with pytest.raises(config.ConfigError, match=f"{name} must be {expected}, got {value!r}"):
+        config.load_config()
+
+
+def test_doctor_reports_a_bad_environment_number_without_a_traceback(monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr(config, "CONFIG_PATHS", [tmp_path / "absent.toml"])
+    monkeypatch.setenv("FREEFALL_MAX_TURNS", "abc")
+    monkeypatch.setattr("freefall.cli._perm_checks", lambda: pytest.fail("must stop before permission checks"))
+    assert main(["doctor"]) == 2
+    captured = capsys.readouterr()
+    assert "FREEFALL_MAX_TURNS must be an integer" in captured.err and captured.out == ""

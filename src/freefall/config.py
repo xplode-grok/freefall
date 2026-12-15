@@ -270,8 +270,16 @@ def _coerce(current: Any, raw: str) -> Any:
     return raw
 
 
+def _coerce_env(env: str, current: Any, raw: str) -> Any:
+    try:
+        return _coerce(current, raw)
+    except ValueError:
+        expected = "an integer" if isinstance(current, int) else "a number"
+        raise ConfigError(f"{env} must be {expected}, got {raw!r}") from None
+
+
 class ConfigError(ValueError):
-    """A config file could not be opened or parsed."""
+    """A config file or environment variable could not be read."""
 
 
 def _untrusted(data: dict[str, Any]) -> dict[str, Any]:
@@ -302,10 +310,10 @@ def load_config(path: str | Path | None = None, overrides: dict[str, Any] | None
     for f in fields(cfg):
         raw = os.environ.get(f"FREEFALL_{f.name.upper()}")
         if raw is not None and not isinstance(getattr(cfg, f.name), dict):
-            setattr(cfg, f.name, _coerce(getattr(cfg, f.name), raw))
+            setattr(cfg, f.name, _coerce_env(f"FREEFALL_{f.name.upper()}", getattr(cfg, f.name), raw))
     for env, name in FREEFALL_ENVS.items():
         if os.environ.get(env):
-            setattr(cfg, name, _coerce(getattr(cfg, name), os.environ[env]))
+            setattr(cfg, name, _coerce_env(env, getattr(cfg, name), os.environ[env]))
     if overrides:
         _apply(cfg, {k: v for k, v in overrides.items() if v is not None})
     return cfg
