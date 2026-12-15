@@ -275,7 +275,7 @@ def _coerce_env(env: str, current: Any, raw: str) -> Any:
         return _coerce(current, raw)
     except ValueError:
         expected = "an integer" if isinstance(current, int) else "a number"
-        raise ConfigError(f"{env} must be {expected}, got {raw!r}") from None
+        raise ConfigError(f"{env} must be {expected}") from None
 
 
 class ConfigError(ValueError):

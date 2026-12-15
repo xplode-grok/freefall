@@ -47,7 +47,7 @@ def test_explicit_config_expands_home(monkeypatch, tmp_path):
 def test_a_bad_number_in_the_environment_is_a_config_error(name, value, expected, monkeypatch, tmp_path):
     monkeypatch.setattr(config, "CONFIG_PATHS", [tmp_path / "absent.toml"])
     monkeypatch.setenv(name, value)
-    with pytest.raises(config.ConfigError, match=f"{name} must be {expected}, got {value!r}"):
+    with pytest.raises(config.ConfigError, match=f"{name} must be {expected}$"):
         config.load_config()
 
 
@@ -58,3 +58,4 @@ def test_doctor_reports_a_bad_environment_number_without_a_traceback(monkeypatch
     assert main(["doctor"]) == 2
     captured = capsys.readouterr()
     assert "FREEFALL_MAX_TURNS must be an integer" in captured.err and captured.out == ""
+    assert "abc" not in captured.err
