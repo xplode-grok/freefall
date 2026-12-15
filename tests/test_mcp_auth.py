@@ -86,7 +86,7 @@ def test_the_right_token_gets_past_the_check(monkeypatch, name):
 
 def test_only_http_requests_are_checked(monkeypatch):
     sent = asyncio.run(call(make_app(monkeypatch), [], kind="websocket"))
-    assert status(sent) != 401
+    assert [m["type"] for m in sent] == ["websocket.close"]
 
 
 @pytest.mark.parametrize("host", ["0.0.0.0", "localhost", "192.168.1.5"])
